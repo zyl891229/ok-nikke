@@ -8,4 +8,5 @@ if not (ROOT / "tests" / "images").is_dir():
 
 config = deepcopy(app_config)
 config.pop("windows", None)
+config.pop("macos", None)
 config["config_folder"] = "dev_tools/test_configs/framework"

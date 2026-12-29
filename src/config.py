@@ -6,7 +6,10 @@ from src.patches.template_memory import compact_region
 
 apply_all()
 
-from src.win_input import SyntheticTouch  # noqa: E402
+if sys.platform == 'darwin':
+    from ok.device.macos import MacInteraction as DesktopInteraction
+else:
+    from src.win_input import SyntheticTouch as DesktopInteraction
 
 VERSION_FILE = 'version.txt'
 
@@ -59,7 +62,7 @@ config = {
     },
     'windows': {
         'exe': ['nikke.exe'],
-        'interaction': [SyntheticTouch],
+        'interaction': [DesktopInteraction],
         'capture_method': ['WGC', 'BitBlt_RenderFull', 'BitBlt'],
         'check_hdr': False,
         'force_no_hdr': False,
@@ -110,7 +113,14 @@ config = {
     ],
     'trigger_tasks': [
     ],
-    'custom_tabs': [
+    'custom_tabs': [] if sys.platform == 'darwin' else [
         ["src.ui.DailyTab", "DailyTab"],
     ],
 }
+
+if sys.platform == 'darwin':
+    config['macos'] = {
+        'exe': config['windows']['exe'],
+        'interaction': DesktopInteraction,
+        'input_mode': 'auto',
+    }

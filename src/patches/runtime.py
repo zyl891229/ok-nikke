@@ -1,5 +1,6 @@
+import sys
+
 import psutil
-import win32process
 from ok import Logger
 
 from src.ui.i18n import tr
@@ -144,6 +145,10 @@ def _patch_executor_focus_guard():
 class _GameProcess:
     def __init__(self, hwnd):
         self.hwnd = hwnd
+        if sys.platform != 'win32':
+            self.process = None
+            return
+        import win32process
         try:
             _, pid = win32process.GetWindowThreadProcessId(hwnd)
             self.process = psutil.Process(pid) if pid else None
@@ -228,6 +233,8 @@ def interaction_requires_foreground(interaction=None):
         if interaction is None:
             return True
         interaction_type = interaction if isinstance(interaction, type) else type(interaction)
+        if sys.platform == 'darwin':
+            return getattr(interaction, 'mode', 'foreground') == 'foreground'
         from src.win_input import SyntheticTouch
         if issubclass(interaction_type, SyntheticTouch):
             return True
@@ -315,8 +322,9 @@ def _patch_shutdown_ocr_init_join():
 
 def apply():
     _patch_openvino_telemetry()
-    _patch_executor_focus_guard()
-    _patch_game_exit()
-    _patch_device_set_interaction()
+    if sys.platform == 'win32':
+        _patch_executor_focus_guard()
+        _patch_game_exit()
+        _patch_device_set_interaction()
     _patch_executor_ocr_init_join()
     _patch_shutdown_ocr_init_join()

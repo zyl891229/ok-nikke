@@ -1,10 +1,21 @@
 # src/config.py 在创建 ok.OK 前调用 apply_all()，补丁职责见 src/patches/README.md。
 
+import sys
+
 from src.patches import numpy_threads
 
 
 def apply_all():
     numpy_threads.apply()  # 其余补丁可能在导入时加载 NumPy。
+    if sys.platform == 'darwin':
+        from src.patches import ocr_idle, ocr_threads, runtime, template_memory
+
+        template_memory.apply()
+        runtime.apply()
+        ocr_threads.apply()
+        ocr_idle.apply()
+        return
+
     from src.patches import (
         about_update,
         basic_options,
