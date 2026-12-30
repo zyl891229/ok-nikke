@@ -52,6 +52,12 @@ The official notice dated 2026/09/16:
 
 ## 🚀 Quick Start
 
+### macOS and PlayCover
+
+Keep this checkout and the matching `ok-script-mac` checkout in sibling directories. Install uv and run `uv run --locked main.py` from this project. Use a 16:9 game window on the same desktop as the workbench. Select the game, share the window if needed, and connect. Review task membership and spending options in Daily Settings before starting a run.
+
+### Windows portable package
+
 1. Download the portable package `ok-nikke-win32-portable.zip` from [GitHub Releases](https://github.com/c6n1aa/ok-nikke/releases) and extract it to an English path.
 2. Run `ok-nikke.exe` (administrator privileges are required; it elevates automatically).
 3. Open the game and select **Connect** on **Home**. On the global server, you can also choose a launcher under **Settings → Startup and connection** and select **Launch and connect**.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>bundleIdentifier</key><string>com.proximabeta.nikke</string>
+    <key>version</key><string>2.0.0</string>
+    <key>buttonModels</key>
+    <array>
+        <dict>
+            <key>keyCode</key><integer>63</integer>
+            <key>keyName</key><string>F6</string>
+            <key>transform</key>
+            <dict>
+                <key>size</key><real>5</real>
+                <key>xCoord</key><real>0.5</real>
+                <key>yCoord</key><real>0.5</real>
+            </dict>
+        </dict>
+    </array>
+    <key>draggableButtonModels</key><array/>
+    <key>joystickModel</key><array/>
+    <key>mouseAreaModel</key><array/>
+</dict>
+</plist>

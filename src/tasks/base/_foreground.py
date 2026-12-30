@@ -1,4 +1,3 @@
-import sys
 import time
 
 
@@ -19,8 +18,6 @@ class ForegroundMixin:
         return self._force_foreground()
 
     def _force_foreground(self):
-        if sys.platform != 'win32':
-            return False
         try:
             import win32api
             import win32con

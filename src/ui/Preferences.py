@@ -1,7 +1,8 @@
+import sys
 from pathlib import Path
 
 from ok import og
-from ok.ui.qt.common.config import Language, Theme, cfg
+from ok.ui.qt.common.config import Language
 from ok.ui.qt.common.design_system import DesignToken
 from ok.ui.qt.tasks.LabelAndWidget import LabelAndWidget
 from ok.util.GlobalConfig import SYSTEM_NOTIFICATION_ENABLED
@@ -27,6 +28,11 @@ from src.ui.common import TWO_COLUMN_MIN_WIDTH, AdaptiveLayout, Panel, caption, 
 from src.ui.config_changes import changes, confirm_reset, editable_keys, reset_lines, save_values
 from src.ui.i18n import tr
 from src.ui.task_state import start_description, task_state
+
+if sys.platform == 'darwin':
+    from src.patches.settings_compat import Theme, cfg
+else:
+    from ok.ui.qt.common.config import Theme, cfg
 
 _AUTO = "Auto Start Game When App Starts"
 _TRAY = "Minimize Window to System Tray when Closing"
@@ -75,12 +81,14 @@ class Preferences(QObject):
         right = column()
         self.columns.addLayout(left, 1)
         self.columns.addLayout(right, 1)
-        window = settings_panel(FluentIcon.APPLICATION, tr("窗口与快捷键"))
+        window = settings_panel(FluentIcon.APPLICATION, tr("窗口与快捷键") if _HOTKEY in self.rows else tr("游戏窗口"))
         left.addWidget(window)
         for key in (_TRAY, _EXIT, _HOTKEY):
-            window.body.addWidget(self.rows[key])
-        self.rows[_HOTKEY].title.setText(tr("全局快捷键"))
-        self.rows[_HOTKEY].combo_box.setFixedWidth(112)
+            if key in self.rows:
+                window.body.addWidget(self.rows[key])
+        if _HOTKEY in self.rows:
+            self.rows[_HOTKEY].title.setText(tr("全局快捷键"))
+            self.rows[_HOTKEY].combo_box.setFixedWidth(112)
         self.build_appearance(left)
         notify = settings_panel(FluentIcon.RINGER, tr("通知"))
         right.addWidget(notify)
@@ -100,6 +108,22 @@ class Preferences(QObject):
     def build_startup(self):
         panel = settings_panel(FluentIcon.CONNECT, tr("启动与连接"))
         self.tab.add_widget(panel)
+        if LAUNCHER_PATH_KEY in self.rows:
+            self.build_launcher(panel)
+        else:
+            panel.body.addWidget(caption(f"PlayCover · NIKKE → {tr('工作台')} → {tr('连接游戏')}"))
+        self.start_options = line()
+        for key in (_AUTO, AUTO_DAILY_KEY):
+            self.start_options.addWidget(self.rows[key], 1)
+        self.daily_row = self.rows[AUTO_DAILY_KEY]
+        self.daily_row.installEventFilter(self)
+        self.daily_row.switch_button.indicator.installEventFilter(self)
+        panel.body.addLayout(self.start_options)
+        self.start_hint = caption()
+        self.start_hint.setContentsMargins(DesignToken.ROW_HORIZONTAL_PADDING, 4, DesignToken.ROW_HORIZONTAL_PADDING, 8)
+        panel.body.addWidget(self.start_hint)
+
+    def build_launcher(self, panel):
         row = self.rows[LAUNCHER_PATH_KEY]
         panel.body.addWidget(row)
         controls = row.layout.itemAt(2).layout()
@@ -123,16 +147,6 @@ class Preferences(QObject):
         row.layout.setStretch(2, 2)
         row.path_selected.connect(self.select_path)
         self.load_path()
-        self.start_options = line()
-        for key in (_AUTO, AUTO_DAILY_KEY):
-            self.start_options.addWidget(self.rows[key], 1)
-        self.daily_row = self.rows[AUTO_DAILY_KEY]
-        self.daily_row.installEventFilter(self)
-        self.daily_row.switch_button.indicator.installEventFilter(self)
-        panel.body.addLayout(self.start_options)
-        self.start_hint = caption()
-        self.start_hint.setContentsMargins(DesignToken.ROW_HORIZONTAL_PADDING, 4, DesignToken.ROW_HORIZONTAL_PADDING, 8)
-        panel.body.addWidget(self.start_hint)
 
     def build_appearance(self, layout):
         panel = settings_panel(FluentIcon.BRUSH, tr("外观与语言"))
@@ -199,7 +213,8 @@ class Preferences(QObject):
         if not stacked:
             available = (available - self.columns.spacing()) // 2
         stack_layout(self.theme_options, available < self.theme_width)
-        stack_layout(self.rows[LAUNCHER_PATH_KEY].layout, width < 710)
+        if LAUNCHER_PATH_KEY in self.rows:
+            stack_layout(self.rows[LAUNCHER_PATH_KEY].layout, width < 710)
 
     def eventFilter(self, obj, event):
         if event.type() in (QEvent.FocusIn, QEvent.FocusOut):
@@ -304,10 +319,14 @@ class Preferences(QObject):
         for key in basic | notify:
             sync_row(self.rows[key])
         if cfg.get(cfg.themeMode) != Theme.AUTO:
-            setTheme(Theme.AUTO, save=True)
+            if hasattr(cfg, 'set_theme_mode'):
+                cfg.set_theme_mode('auto')
+            else:
+                setTheme(Theme.AUTO, save=True)
         if cfg.get(cfg.language) != Language.AUTO:
             cfg.set(cfg.language, Language.AUTO)
-        self.load_path()
+        if LAUNCHER_PATH_KEY in self.rows:
+            self.load_path()
         self.changed()
 
     def refresh(self):
@@ -319,5 +338,6 @@ class Preferences(QObject):
         if self.basic[AUTO_DAILY_KEY] and self.state.cost():
             hint += "   " + self.state.cost()
         self.start_hint.setText(hint)
-        enabled = self.basic[_HOTKEY] != "None"
-        self.rows[_HOTKEY].contentLabel.setText(tr("启动、暂停或恢复执行器。" if enabled else "已关闭全局快捷键。"))
+        if _HOTKEY in self.rows:
+            enabled = self.basic[_HOTKEY] != "None"
+            self.rows[_HOTKEY].contentLabel.setText(tr("启动、暂停或恢复执行器。" if enabled else "已关闭全局快捷键。"))

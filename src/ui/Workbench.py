@@ -25,7 +25,6 @@ from qfluentwidgets import (
 )
 
 from src.patches.basic_options import AUTO_DAILY_KEY, LAUNCHER_PATH_KEY
-from src.patches.start_controller import MIN_GAME_WINDOW_SIZE
 from src.ui.common import (
     TASK_ICONS,
     AdaptiveLayout,
@@ -53,7 +52,8 @@ def resolution_note(resolution):
     if not match:
         return "运行任务时自动检查窗口尺寸"
     width, height = map(int, match.groups())
-    if width < MIN_GAME_WINDOW_SIZE[0] or height < MIN_GAME_WINDOW_SIZE[1]:
+    min_width, min_height = ((og.config or {}).get("supported_resolution") or {}).get("min_size", (1600, 900))
+    if width < min_width or height < min_height:
         return "运行时尝试调整至 1600 × 900"
     if abs(width * 9 - height * 16) > 16:
         return "建议使用 16:9 窗口"
@@ -263,20 +263,22 @@ class Workbench(QObject):
 
     def build_header(self):
         card = self.card
-        card.status_bar.hide()
-        card.status_bar.rotateTimer.stop()
+        if hasattr(card, "status_bar"):
+            card.status_bar.hide()
+            card.status_bar.rotateTimer.stop()
         card.iconLabel.setIcon(FluentIcon.CONNECT)
         card.vBoxLayout.removeWidget(card.titleLabel)
         card.titleLabel.hide()
         identity = line(spacing=8)
-        self.name = StrongBodyLabel(tr("NIKKE 电脑版"))
+        self.name = StrongBodyLabel("NIKKE · PlayCover" if self.playcover else tr("NIKKE 电脑版"))
         setFont(self.name, 16, QFont.DemiBold)
         self.badge = InfoBadge(tr("未连接"))
         identity.addWidget(self.name)
         identity.addWidget(self.badge)
         identity.addStretch(1)
         card.vBoxLayout.insertLayout(0, identity)
-        card.start_button.clicked.disconnect(card.clicked)
+        if hasattr(card, "clicked"):
+            card.start_button.clicked.disconnect(card.clicked)
         layout = card.hBoxLayout
         index = layout.indexOf(card.start_button)
         layout.removeWidget(card.start_button)
@@ -289,6 +291,10 @@ class Workbench(QObject):
         card.capture_button.setAccessibleName(card.capture_button.toolTip())
         card.refresh_button.setAccessibleName(card.refresh_button.toolTip())
 
+    @property
+    def playcover(self):
+        return isinstance(getattr(og.device_manager, "macos_config", None), dict)
+
     def build_selectors(self):
         tab = self.tab
         tab.selector_widget.setMinimumHeight(0)
@@ -297,7 +303,7 @@ class Workbench(QObject):
         self.selectors = tab.selector_widget.layout()
         for index, (panel, widget, title, rows) in enumerate((
             (tab.device_container, tab.device_list, "游戏窗口", 1),
-            (tab.capture_container, tab.capture_list, "截图方式", 3),
+            (tab.capture_container, tab.capture_list, "截图方式", 1 if self.playcover else 3),
             (tab.interaction_container, tab.interaction_list, "交互方式", 1),
         )):
             self.selectors.setStretch(index, 1)
@@ -321,6 +327,8 @@ class Workbench(QObject):
         tab.interaction_container.topLayout.setSpacing(6)
         tab.interaction_container.topLayout.addWidget(caption(tr("失焦时自动暂停，切回游戏后继续。")))
         self.hotkey = caption()
+        if self.playcover:
+            self.hotkey.hide()
         tab.interaction_container.topLayout.addWidget(self.hotkey)
 
     def build_diagnostics(self):
@@ -375,6 +383,9 @@ class Workbench(QObject):
         if state.connected:
             note = resolution_note(resolution)
             detail = "  ·  ".join(filter(None, (resolution, method)))
+        elif self.playcover:
+            note = f"PlayCover · NIKKE → {tr('刷新游戏窗口')}"
+            detail = tr("等待游戏窗口")
         else:
             note = "等待游戏窗口" if basic.get(LAUNCHER_PATH_KEY) else "可手动打开游戏或设置启动器"
             detail = tr("已配置启动器" if basic.get(LAUNCHER_PATH_KEY) else "尚未设置启动器")
@@ -382,7 +393,10 @@ class Workbench(QObject):
         self.card.contentLabel.setToolTip(detail)
         self.resolution.setText(tr(note))
         self.launcher_key = AUTO_DAILY_KEY if basic.get(LAUNCHER_PATH_KEY) else LAUNCHER_PATH_KEY
-        if self.launcher_key == LAUNCHER_PATH_KEY:
+        if self.playcover:
+            self.launcher_key = "Auto Start Game When App Starts"
+            launcher = tr("启动与连接")
+        elif self.launcher_key == LAUNCHER_PATH_KEY:
             launcher = tr("选择启动器")
         else:
             launcher = tr("新连接后自动日常" if basic.get(AUTO_DAILY_KEY) else "新连接后手动选任务")
@@ -403,7 +417,7 @@ class Workbench(QObject):
 
     def format_lists(self):
         tab = self.tab
-        methods = og.device_manager.windows_capture_config.get("capture_method", [])
+        methods = (og.device_manager.windows_capture_config or {}).get("capture_method", [])
         with QSignalBlocker(tab.capture_list):
             for i in range(min(tab.capture_list.count(), len(methods))):
                 item = tab.capture_list.item(i)
@@ -414,7 +428,7 @@ class Workbench(QObject):
             for i in range(tab.device_list.count()):
                 item = tab.device_list.item(i)
                 data = item.data(Qt.UserRole) or {}
-                if data.get("device") == "windows":
+                if data.get("device") in ("windows", "macos"):
                     label = data.get("nick") or "NIKKE"
                     size = data.get("resolution") if data.get("connected") else ""
                     item.setText("   ·   ".join(filter(None, (label, size))))

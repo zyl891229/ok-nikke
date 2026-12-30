@@ -9,6 +9,12 @@
 
 ## 各补丁说明
 
+### macOS 与框架接口
+
+`ui_compat.py` 为工作台与任务列表提供框架控件，`settings_compat.py` 连接设置和主题，`about_compat.py` 加载本地更新日志。日常设置直接注册 `src.ui.DailyTab.DailyTab`。任务顺序、识别后的决策和完成记录由原版任务维护。窗口区域换算见 `template_memory.py`，移动端识别和输入适配见 `macos.py`、`src/mac_vision.py` 与 `src/mac_input.py`。
+
+同步上游后运行 `python scripts/check_task_parity.py <上游提交>`，检查任务树是否有分叉。开发环境通过根目录的 uv 配置加载同级框架。导出 Windows 交付依赖时使用 `uv export --format requirements-txt --no-hashes --no-dev --no-emit-local -o requirements.txt`，避免把本机框架路径写入安装包。
+
 ### numpy_threads.py
 
 在加载 OpenCV、交互后端和其他补丁前初始化 NumPy，默认让 OpenBLAS 使用单线程，降低 Windows 进程的私有提交量。已有线程环境配置或 NumPy 已加载时跳过。临时变量在导入结束后移除，OCR 推理会话仍由 `ocr_threads.py` 单独配置。

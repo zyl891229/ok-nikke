@@ -6,10 +6,11 @@ license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "ok-script[default,ocr,qt]==2.0.22",
+    "ok-script[default,ocr,qt]==2.0.22; sys_platform == 'win32'",
+    "ok-script[default,ocr]==3.0.36+macos.1; sys_platform == 'darwin'",
     "onnxruntime",
     "opencv-python",
-    "pywin32>=306,!=312",
+    "pywin32>=306,!=312; sys_platform == 'win32'",
     "PySide6-Essentials==6.11.2",
     "pyside6-fluent-widgets==1.11.3",
 ]
@@ -24,11 +25,19 @@ dev = [
 [tool.uv]
 environments = [
     "sys_platform == 'win32'",
+    "sys_platform == 'darwin'",
 ]
 # CI 和 update.py 也须使用 --no-deps，避免间接安装 PySide6-Addons。
 exclude-dependencies = [
     { package = { name = "pyside6-fluent-widgets" }, dependencies = ["pyside6"] },
+    { package = { name = "pysidesix-frameless-window" }, dependencies = ["pyobjc"] },
 ]
+
+[tool.uv.sources]
+ok-script = [{ path = "../ok-script-mac", editable = true, marker = "sys_platform == 'darwin'" }]
+
+[tool.uv.extra-build-variables]
+ok-script = { OK_SCRIPT_BUILD_VERSION = "3.0.36+macos.1" }
 
 # 固定锁文件的下载源，运行时安装源由 update.py 选择。
 [[tool.uv.index]]

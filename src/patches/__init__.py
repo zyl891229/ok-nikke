@@ -8,12 +8,29 @@ from src.patches import numpy_threads
 def apply_all():
     numpy_threads.apply()  # 其余补丁可能在导入时加载 NumPy。
     if sys.platform == 'darwin':
-        from src.patches import ocr_idle, ocr_threads, runtime, template_memory
+        from src.patches import (
+            about_compat,
+            basic_options,
+            language,
+            macos,
+            notification_tab,
+            ocr_idle,
+            ocr_threads,
+            runtime,
+            startup_splash,
+            template_memory,
+        )
 
         template_memory.apply()
+        basic_options.apply()
+        notification_tab.apply()
+        language.apply_desktop_translation()
+        about_compat.apply()
+        startup_splash.apply()
         runtime.apply()
         ocr_threads.apply()
         ocr_idle.apply()
+        macos.apply()
         return
 
     from src.patches import (

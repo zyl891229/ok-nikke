@@ -22,7 +22,7 @@ def request_admin():
 
 
 if __name__ == '__main__':
-    if not is_admin():
+    if sys.platform == 'win32' and not is_admin():
         if not request_admin():
             print('需要管理员权限！请在弹出的 UAC 窗口中点击"是"，或手动以管理员身份运行本程序。')
             sys.exit(1)

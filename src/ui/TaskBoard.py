@@ -74,8 +74,9 @@ class TaskBoard(QWidget):
         self.hero = RunPanel(self.state)
         tab.vBoxLayout.insertWidget(0, self.hero)
         tab.vBoxLayout.insertWidget(2, self)
-        tab.close_info_button.hide()
-        tab.timer.stop()
+        if hasattr(tab, "close_info_button"):
+            tab.close_info_button.hide()
+            tab.timer.stop()
         self.body = column(self, DesignToken.PAGE_SPACING // 2)
         header = line()
         header.addWidget(StrongBodyLabel(tr("单项任务")))

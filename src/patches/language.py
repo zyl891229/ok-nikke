@@ -43,12 +43,29 @@ def _resolve_auto_language(system_locale):
 def _effective_language():
     from ok.ui.qt.common.config import Language, cfg
     from PySide6.QtCore import QLocale
-    configured = cfg.get(cfg.language)
+    configured = cfg.language if isinstance(cfg.language, Language) else cfg.get(cfg.language)
     if configured == Language.AUTO:
         return _resolve_auto_language(QLocale())
     if configured in _hidden_languages():
         return Language.ENGLISH
     return configured
+
+
+def apply_desktop_translation():
+    from ok.ui.qt.common.config import cfg
+    from ok.ui.qt.util import app as app_util
+
+    original = app_util.install_translator
+
+    def install_translator(app):
+        selected = cfg.language
+        cfg.language = _effective_language()
+        try:
+            return original(app)
+        finally:
+            cfg.language = selected
+
+    app_util.install_translator = install_translator
 
 
 def _patch_init_app_config():
@@ -73,9 +90,11 @@ def _patch_init_app_config():
 
 
 def _patch_setting_tab_language_options():
-    from ok.ui.qt.common.config import cfg
-    from ok.ui.qt.settings.SettingTab import SettingTab
+    from importlib import import_module
 
+    from ok.ui.qt.common.config import cfg
+
+    SettingTab = import_module("ok.ui.qt.settings.SettingTab").SettingTab
     original_init = SettingTab.__init__
 
     def _init(self, *args, **kwargs):

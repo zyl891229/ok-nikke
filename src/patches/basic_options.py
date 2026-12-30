@@ -1,4 +1,5 @@
 import os
+import sys
 
 import ok.util.GlobalConfig as _global_config_module
 from ok import Logger
@@ -84,11 +85,14 @@ def _is_debug_build():
 def _patch_create_basic_options():
     original = _global_config_module.create_basic_options
 
-    def _create_basic_options(enable_blur=False):
-        options = original(enable_blur=enable_blur)
+    def _create_basic_options(enable_blur=False, **kwargs):
+        options = original(enable_blur=enable_blur, **kwargs)
         options.default_config[TRIGGER_INTERVAL_KEY] = TRIGGER_INTERVAL_MS
         options.config_type = dict(options.config_type or {})
         hidden = list(_BASIC_OPTIONS_HIDDEN_KEYS)
+        if sys.platform == 'darwin':
+            hidden.remove('Auto Resize Game Window')
+            hidden.extend((LAUNCHER_PATH_KEY, 'Start/Stop', 'Exit App when Game Exits'))
         if not _is_debug_build():
             hidden.extend((MCP_SERVER_KEY, 'Use DirectML', TRIGGER_INTERVAL_KEY))
         for key in hidden:
@@ -96,7 +100,8 @@ def _patch_create_basic_options():
         for key, value in _basic_options_extra_default.items():
             options.default_config.setdefault(key, value)
         options.config_description.update(_basic_options_extra_description)
-        options.config_type.update(_basic_options_extra_type)
+        if sys.platform != 'darwin':
+            options.config_type.update(_basic_options_extra_type)
         options.default_config = _order_start_options(options.default_config)
         return options
 
@@ -105,4 +110,5 @@ def _patch_create_basic_options():
 
 def apply():
     _patch_create_basic_options()
-    _patch_file_selector_initial_directory()
+    if sys.platform != 'darwin':
+        _patch_file_selector_initial_directory()

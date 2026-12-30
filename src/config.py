@@ -1,13 +1,14 @@
 import os
 import sys
+from pathlib import Path
 
 from src.patches import apply_all
-from src.patches.template_memory import compact_region
+from src.patches.template_memory import compact_region, mac_region
 
 apply_all()
 
 if sys.platform == 'darwin':
-    from ok.device.macos import MacInteraction as DesktopInteraction
+    from src.mac_input import MacTouch as DesktopInteraction
 else:
     from src.win_input import SyntheticTouch as DesktopInteraction
 
@@ -91,7 +92,7 @@ config = {
     'gui_title': 'ok-nikke',
     'about': 'ok-nikke 是非官方开源工具。使用自动化功能可能导致游戏账号受限或封禁，请自行评估风险。',
     'template_matching': {
-        'feature_processor': compact_region,
+        'feature_processor': mac_region if sys.platform == 'darwin' else compact_region,
         'coco_feature_json': os.path.join('assets', 'coco_annotations.json'),
         'default_horizontal_variance': 0.002,
         'default_vertical_variance': 0.002,
@@ -113,14 +114,28 @@ config = {
     ],
     'trigger_tasks': [
     ],
-    'custom_tabs': [] if sys.platform == 'darwin' else [
+    'custom_tabs': [
         ["src.ui.DailyTab", "DailyTab"],
     ],
 }
 
 if sys.platform == 'darwin':
+    from src.mac_vision import name_label
+    from src.patches.language import _effective_language
+
+    config.pop('windows')
+    config['gui']['settings_page'] = ['src.patches.settings_compat', 'SettingsHost']
+    config['custom_tabs'][:0] = [
+        ['src.patches.ui_compat', 'WorkbenchTab'],
+        ['src.patches.ui_compat', 'TaskBoardTab'],
+    ]
+    config['locale'] = _effective_language().value.name()
+    config['ocr']['region_processors'] = {'box_advise_nikke_name': name_label}
     config['macos'] = {
-        'exe': config['windows']['exe'],
+        'bundle_id': 'com.proximabeta.nikke',
+        'resize_outer_frame': True,
+        'insets': (0, 0, 0, 0),
+        'profile': Path(__file__).resolve().parents[1] / 'assets/keymaps/NIKKE.playmap',
         'interaction': DesktopInteraction,
         'input_mode': 'auto',
     }
